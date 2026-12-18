@@ -1,0 +1,59 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # A new release of azplint may break the install: test it weekly.
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  test:
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The defaults lint azure-pipelines.yml at the root.
+      - name: A pipeline at the root
+        shell: bash
+        run: cp test/azure-pipelines.yml .
+      - name: Lint, the defaults
+        uses: ./
+
+      - name: azplint is on the PATH for later steps
+        shell: bash
+        run: azplint --version
+
+      - name: Expand, a given version
+        uses: ./
+        with:
+          version: v0.2.0
+          args: expand test/azure-pipelines.yml
+
+      - name: An invalid pipeline fails the step
+        id: invalid
+        continue-on-error: true
+        uses: ./
+        with:
+          version: 0.2.0
+          args: lint --format github test/invalid.yml > lint.txt 2>&1
+      - name: Check that it failed for the pipeline's error
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.invalid.outcome }}
+        run: |
+          cat lint.txt
+          test "$OUTCOME" = failure
+          grep -q "Unexpected value 'scrip'" lint.txt

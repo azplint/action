@@ -1,0 +1,72 @@
+name: azplint
+description: Expand Azure Pipelines YAML with the errors the server would give, and lint it for mistakes that pass validation.
+author: The azplint Authors
+branding:
+  icon: check-circle
+  color: blue
+
+inputs:
+  args:
+    description: >-
+      What to run azplint with, such as `lint --format github` or
+      `expand ci/build.yml -p env=prod`. By default it lints
+      azure-pipelines.yml at the root of the workspace. Name files from
+      there too: annotations and SARIF give their paths from it.
+    default: lint
+  version:
+    description: The release of azplint, such as v0.2.0 (v0.1.1 or later), or latest.
+    default: latest
+  token:
+    description: The GitHub token to download the release with.
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install azplint
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        VERSION: ${{ inputs.version }}
+      run: |
+        case "$RUNNER_OS" in
+          Linux) os=linux ext=tar.gz ;;
+          macOS) os=darwin ext=tar.gz ;;
+          Windows) os=windows ext=zip ;;
+          *) echo "::error::azplint has no release for $RUNNER_OS"; exit 1 ;;
+        esac
+        case "$RUNNER_ARCH" in
+          X64) arch=amd64 ;;
+          ARM64) arch=arm64 ;;
+          *) echo "::error::azplint has no release for $RUNNER_ARCH"; exit 1 ;;
+        esac
+        version="$VERSION"
+        if [ "$version" = latest ]; then
+          version=$(gh release view --repo azplint/azplint --json tagName --jq .tagName)
+        fi
+        version="${version#v}"
+        archive="azplint_${version}_${os}_${arch}.${ext}"
+        dir="$RUNNER_TEMP/azplint-$version"
+        mkdir -p "$dir"
+        cd "$dir"
+        gh release download "v$version" --repo azplint/azplint --pattern "$archive" --clobber
+
+        # The release workflow of azplint built this very archive: the
+        # attestation it signed holds the archive's SHA-256.
+        gh attestation verify "$archive" --repo azplint/azplint --signer-workflow azplint/azplint/.github/workflows/release.yml > /dev/null
+
+        mkdir -p bin
+        if [ "$ext" = zip ]; then
+          unzip -oq "$archive" -d bin
+        else
+          tar -xzf "$archive" -C bin
+        fi
+        echo "$dir/bin" >> "$GITHUB_PATH"
+        echo "azplint v$version for $os/$arch"
+
+    - name: Run azplint
+      shell: bash
+      env:
+        ARGS: ${{ inputs.args }}
+      # The arguments are the workflow's, split as the shell splits them.
+      run: eval "azplint $ARGS"
