@@ -39,7 +39,7 @@ jobs:
       - name: Expand, a given version
         uses: ./
         with:
-          version: v0.2.0
+          version: v0.9.1
           args: expand test/azure-pipelines.yml
 
       - name: An invalid pipeline fails the step
@@ -47,7 +47,7 @@ jobs:
         continue-on-error: true
         uses: ./
         with:
-          version: 0.2.0
+          version: 0.9.1
           args: lint --format github test/invalid.yml > lint.txt 2>&1
       - name: Check that it failed for the pipeline's error
         shell: bash
