@@ -7,14 +7,14 @@ Runs [azplint](https://github.com/azplint/azplint) in a GitHub Actions job: it e
 - uses: azplint/action@v1
 ```
 
-This lints `azure-pipelines.yml` at the root of the repository with the latest release of azplint. The step fails when azplint exits with anything but 0: see [Exit codes](https://github.com/azplint/azplint#exit-codes).
+This lints `azure-pipelines.yml` at the root of the repository, or the pipelines listed in its [`.azplint.yml`](https://github.com/azplint/azplint/blob/main/docs/configuration.md), with the latest release of azplint. The step fails when azplint exits with anything but 0: see [Exit codes](https://github.com/azplint/azplint#exit-codes).
 
 ## Inputs
 
 | Input | Default | What it is |
 |---|---|---|
-| `args` | `lint` | The arguments of azplint, as in a shell: `expand ci/build.yml -p env=prod`. See [Usage](https://github.com/azplint/azplint#usage). azplint runs at the root of the workspace, so name files from there |
-| `version` | `latest` | The release of azplint, such as `v0.2.0`; v0.1.1 or later |
+| `args` | `lint` | The arguments of azplint, as in a shell: `expand ci/build.yml -p env=prod`. `lint` with no file lints the `pipelines` of `.azplint.yml`, else `azure-pipelines.yml`. See [Usage](https://github.com/azplint/azplint#usage). azplint runs at the root of the workspace, so name files from there |
+| `version` | `latest` | The release of azplint, such as `v0.9.1`; v0.1.1 or later |
 | `token` | `${{ github.token }}` | The token the release is downloaded with |
 
 ## Examples
@@ -27,7 +27,7 @@ Findings as annotations on the lines of a pull request:
     args: lint --format github ci/build.yml
 ```
 
-Findings in GitHub code scanning (in a private repository it needs GitHub Advanced Security):
+Findings in GitHub code scanning (in a private repository it needs GitHub Advanced Security; the output formats are in azplint's [docs/lint.md](https://github.com/azplint/azplint/blob/main/docs/lint.md)):
 
 ```yaml
 permissions:
@@ -48,7 +48,7 @@ steps:
     run: exit 1 # then fail as azplint did
 ```
 
-With the organization, so that pools, service connections, variable groups and tasks are checked too:
+With the organization, so that pools, service connections, variable groups and tasks are checked too (the token's scopes are in azplint's [docs/organization.md](https://github.com/azplint/azplint/blob/main/docs/organization.md)):
 
 ```yaml
 - uses: azplint/action@v1
@@ -63,7 +63,7 @@ Pin a version of azplint, so a new release doesn't change a build by itself:
 ```yaml
 - uses: azplint/action@v1
   with:
-    version: v0.2.0
+    version: v0.9.1
 ```
 
 ## How it works

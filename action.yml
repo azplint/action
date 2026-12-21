@@ -9,12 +9,13 @@ inputs:
   args:
     description: >-
       What to run azplint with, such as `lint --format github` or
-      `expand ci/build.yml -p env=prod`. By default it lints
-      azure-pipelines.yml at the root of the workspace. Name files from
-      there too: annotations and SARIF give their paths from it.
+      `expand ci/build.yml -p env=prod`. By default it lints the
+      pipelines of .azplint.yml, else azure-pipelines.yml, at the root of
+      the workspace. Name files from there too: annotations and SARIF give
+      their paths from it.
     default: lint
   version:
-    description: The release of azplint, such as v0.2.0 (v0.1.1 or later), or latest.
+    description: The release of azplint, such as v0.9.1 (v0.1.1 or later), or latest.
     default: latest
   token:
     description: The GitHub token to download the release with.
